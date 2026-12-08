@@ -6,10 +6,12 @@ import {
   compareBaseline,
   eslintFixMessage,
   formatBaselineErrors,
+  isFatalLintMessage,
   loadBaseline,
   readBaseBaseline,
   repoRoot,
   report,
+  ruleLintErrors,
   toRepoPath,
 } from './baseline.mjs';
 
@@ -18,10 +20,14 @@ const root = repoRoot();
 const eslint = new ESLint({ cwd: root });
 const results = await eslint.lintFiles(['.']);
 const messagesByFile = new Map();
+const fatal = [];
 
 for (const result of results) {
   const file = toRepoPath(result.filePath);
-  const errors = result.messages.filter((message) => message.severity === 2 && message.ruleId);
+  for (const message of result.messages) {
+    if (isFatalLintMessage(message)) fatal.push({ file, message });
+  }
+  const errors = ruleLintErrors(result.messages);
   if (errors.length > 0) messagesByFile.set(file, errors);
 }
 
@@ -32,7 +38,7 @@ const comparison = compareBaseline({
   baseFiles: baseFilesFor(readBaseBaseline(), check),
 });
 
-const errors = [];
+const errors = fatal.map(({ file, message }) => eslintFixMessage(file, message));
 const needsFix = new Set([...comparison.uncovered, ...comparison.grown]);
 for (const file of [...needsFix].sort()) {
   for (const message of messagesByFile.get(file) ?? []) {

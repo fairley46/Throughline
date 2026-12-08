@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import eslintConfig from '../eslint.config.js';
 import {
   compareBaseline,
   eslintFixMessage,
   formatBaselineErrors,
+  isFatalLintMessage,
   prettierFixMessage,
+  readBaseBaseline,
+  ruleLintErrors,
   typescriptUnusedFixMessage,
 } from './baseline.mjs';
 
@@ -97,6 +101,75 @@ describe('baseline only shrinks', () => {
       baseFiles: null,
     });
     expect(formatBaselineErrors('prettier', comparison)).toEqual([]);
+  });
+
+  it('names the fix for a file ESLint cannot parse and does not grandfather it', () => {
+    const fatal = {
+      line: 1,
+      ruleId: null,
+      fatal: true,
+      severity: 2,
+      message: 'Parsing error: Unexpected token',
+    };
+    const ruleError = {
+      severity: 2,
+      ruleId: '@typescript-eslint/no-unused-vars',
+      message: "'x' is defined but never used.",
+    };
+    expect(isFatalLintMessage(fatal)).toBe(true);
+    expect(ruleLintErrors([fatal, ruleError])).toEqual([ruleError]);
+    expect(eslintFixMessage('packages/dashboard/serve.mjs', fatal)).toBe(
+      'Fix the syntax error in packages/dashboard/serve.mjs:1 so ESLint can parse the file: Parsing error: Unexpected token',
+    );
+  });
+
+  it('refreshes origin/main before treating a missing baseline as new', () => {
+    const calls = [];
+    const missing = new Error('missing');
+    missing.stderr = "fatal: path 'quality/baseline.json' does not exist in 'origin/main'";
+    const base = readBaseBaseline({
+      fetchMain() {
+        calls.push('fetch');
+      },
+      refExists() {
+        return true;
+      },
+      show() {
+        calls.push('show');
+        throw missing;
+      },
+    });
+    expect(calls).toEqual(['fetch', 'show']);
+    expect(base).toBe(null);
+  });
+
+  it('reads the baseline from main after that refresh', () => {
+    const base = readBaseBaseline({
+      fetchMain() {},
+      refExists() {
+        return true;
+      },
+      show() {
+        return JSON.stringify({
+          eslint: [{ file: 'a.ts', reason }],
+          prettier: [],
+          typescriptUnused: [],
+        });
+      },
+    });
+    expect(base.eslint.map((entry) => entry.file)).toEqual(['a.ts']);
+  });
+
+  it('ignores compiled output in any directory', () => {
+    const ignores = eslintConfig.flatMap((block) => block.ignores ?? []);
+    expect(ignores).toEqual(
+      expect.arrayContaining([
+        '**/dist/**',
+        '**/node_modules/**',
+        '**/out/**',
+        '**/intermediate/**',
+      ]),
+    );
   });
 
   it('names the unused-local typecheck fix', () => {

@@ -24,9 +24,20 @@ export function quotedName(text) {
   return match ? match[1] : null;
 }
 
+export function isFatalLintMessage(message) {
+  return Boolean(message.fatal) || (message.severity === 2 && !message.ruleId);
+}
+
+export function ruleLintErrors(messages) {
+  return messages.filter((message) => message.severity === 2 && message.ruleId && !message.fatal);
+}
+
 export function eslintFixMessage(file, message) {
-  const where = `${file}:${message.line}`;
+  const where = `${file}:${message.line ?? 1}`;
   const rule = message.ruleId;
+  if (message.fatal || !rule) {
+    return `Fix the syntax error in ${where} so ESLint can parse the file: ${message.message}`;
+  }
   if (rule === '@typescript-eslint/no-unused-vars' || rule === 'no-unused-vars') {
     const name = quotedName(message.message) ?? 'the unused name';
     return `Remove the unused local or import '${name}' in ${where}, or prefix an intentional unused argument with _.`;
@@ -153,25 +164,45 @@ function refExists(ref) {
   }
 }
 
-export function readBaseBaseline() {
+function defaultGit() {
+  return {
+    fetchMain() {
+      execFileSync('git', ['fetch', '--depth=1', 'origin', 'main'], {
+        cwd: rootDir,
+        stdio: 'inherit',
+      });
+    },
+    refExists,
+    show(spec) {
+      return execFileSync('git', ['show', spec], {
+        cwd: rootDir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    },
+  };
+}
+
+export function readBaseBaseline(git = defaultGit()) {
   const ref = gitRef();
-  if (!refExists(ref) && ref === 'origin/main') {
-    execFileSync('git', ['fetch', '--depth=1', 'origin', 'main'], {
-      cwd: rootDir,
-      stdio: 'inherit',
-    });
+  if (ref === 'origin/main') {
+    try {
+      git.fetchMain();
+    } catch (error) {
+      const stderr = String(error && error.stderr ? error.stderr : '');
+      throw new Error(
+        `Fetch origin/main so the baseline can be compared. The baseline only shrinks, and a stale main would let new entries pass. ${stderr.trim()}`,
+        { cause: error },
+      );
+    }
   }
-  if (!refExists(ref)) {
+  if (!git.refExists(ref)) {
     throw new Error(
       `Fetch ${ref} so the baseline can be compared. The baseline only shrinks, and verify needs that ref.`,
     );
   }
   try {
-    const text = execFileSync('git', ['show', `${ref}:${BASELINE_PATH}`], {
-      cwd: rootDir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const text = git.show(`${ref}:${BASELINE_PATH}`);
     return JSON.parse(text);
   } catch (error) {
     const stderr = String(error && error.stderr ? error.stderr : '');
