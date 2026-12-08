@@ -153,8 +153,9 @@ function gitRef() {
 }
 
 function refExists(ref) {
+  const spec = ref === 'origin/main' ? 'origin/main' : `${ref}^{commit}`;
   try {
-    execFileSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', spec], {
       cwd: rootDir,
       stdio: 'ignore',
     });
@@ -164,10 +165,28 @@ function refExists(ref) {
   }
 }
 
+function originMainResolves() {
+  return refExists('origin/main');
+}
+
+function isShallowRepository() {
+  const text = execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+    cwd: rootDir,
+    encoding: 'utf8',
+  }).trim();
+  return text === 'true';
+}
+
+export function fetchMainArgs(shallow) {
+  if (shallow) return ['fetch', '--depth=1', 'origin', 'main'];
+  return ['fetch', 'origin', 'main'];
+}
+
 function defaultGit() {
   return {
+    originMainResolves,
     fetchMain() {
-      execFileSync('git', ['fetch', '--depth=1', 'origin', 'main'], {
+      execFileSync('git', fetchMainArgs(isShallowRepository()), {
         cwd: rootDir,
         stdio: 'inherit',
       });
@@ -185,7 +204,7 @@ function defaultGit() {
 
 export function readBaseBaseline(git = defaultGit()) {
   const ref = gitRef();
-  if (ref === 'origin/main') {
+  if (ref === 'origin/main' && !git.originMainResolves()) {
     try {
       git.fetchMain();
     } catch (error) {

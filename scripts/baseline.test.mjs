@@ -4,6 +4,7 @@ import {
   compareBaseline,
   eslintFixMessage,
   formatBaselineErrors,
+  fetchMainArgs,
   isFatalLintMessage,
   prettierFixMessage,
   readBaseBaseline,
@@ -123,11 +124,15 @@ describe('baseline only shrinks', () => {
     );
   });
 
-  it('refreshes origin/main before treating a missing baseline as new', () => {
+  it('does not fetch when origin/main already resolves', () => {
     const calls = [];
     const missing = new Error('missing');
     missing.stderr = "fatal: path 'quality/baseline.json' does not exist in 'origin/main'";
     const base = readBaseBaseline({
+      originMainResolves() {
+        calls.push('resolve');
+        return true;
+      },
       fetchMain() {
         calls.push('fetch');
       },
@@ -135,29 +140,39 @@ describe('baseline only shrinks', () => {
         return true;
       },
       show() {
-        calls.push('show');
         throw missing;
       },
     });
-    expect(calls).toEqual(['fetch', 'show']);
+    expect(calls).toEqual(['resolve']);
     expect(base).toBe(null);
   });
 
-  it('reads the baseline from main after that refresh', () => {
+  it('fetches origin/main only when that ref cannot be resolved', () => {
+    const calls = [];
+    let resolved = false;
     const base = readBaseBaseline({
-      fetchMain() {},
+      originMainResolves() {
+        return resolved;
+      },
+      fetchMain() {
+        calls.push('fetch');
+        resolved = true;
+      },
       refExists() {
-        return true;
+        return resolved;
       },
       show() {
-        return JSON.stringify({
-          eslint: [{ file: 'a.ts', reason }],
-          prettier: [],
-          typescriptUnused: [],
-        });
+        calls.push('show');
+        return JSON.stringify({ eslint: [], prettier: [], typescriptUnused: [] });
       },
     });
-    expect(base.eslint.map((entry) => entry.file)).toEqual(['a.ts']);
+    expect(calls).toEqual(['fetch', 'show']);
+    expect(base.eslint).toEqual([]);
+  });
+
+  it('passes --depth only when the repository is already shallow', () => {
+    expect(fetchMainArgs(false)).toEqual(['fetch', 'origin', 'main']);
+    expect(fetchMainArgs(true)).toEqual(['fetch', '--depth=1', 'origin', 'main']);
   });
 
   it('ignores compiled output in any directory', () => {
