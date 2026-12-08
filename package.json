@@ -11,6 +11,7 @@
   "scripts": {
     "build": "tsc -b packages/core",
     "test": "vitest run",
+    "verify": "pnpm run build && pnpm test",
     "pipeline": "node skills/reconstruct-value-stream/run-pipeline.mjs",
     "demo": "node skills/reconstruct-value-stream/run-pipeline.mjs --vertical saas-implementation --sources examples/synthetic-saas --out out",
     "dashboard": "node packages/dashboard/serve.mjs"
