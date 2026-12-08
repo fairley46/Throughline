@@ -11,7 +11,11 @@
   "scripts": {
     "build": "tsc -b packages/core",
     "test": "vitest run",
-    "verify": "pnpm run build && pnpm test",
+    "lint": "node scripts/check-eslint.mjs",
+    "format:check": "node scripts/check-prettier.mjs",
+    "typecheck": "node scripts/check-types.mjs",
+    "knip:report": "node scripts/knip-report.mjs",
+    "verify": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run knip:report && pnpm run build && pnpm test",
     "pipeline": "node skills/reconstruct-value-stream/run-pipeline.mjs",
     "demo": "node skills/reconstruct-value-stream/run-pipeline.mjs --vertical saas-implementation --sources examples/synthetic-saas --out out",
     "dashboard": "node packages/dashboard/serve.mjs"
@@ -20,8 +24,15 @@
     "@throughline/core": "workspace:*"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.0.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "knip": "^6.53.0",
+    "prettier": "^3.10.2",
     "typescript": "^5.7.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.12"
   }
 }
