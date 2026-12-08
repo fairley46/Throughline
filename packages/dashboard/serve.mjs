@@ -37,7 +37,10 @@ const REPO_ROOT = resolve(__dirname, '..', '..');
 function resolveModelPath() {
   const argv = process.argv.slice(2);
   const i = argv.indexOf('--model');
-  let p = i !== -1 && argv[i + 1] ? argv[i + 1] : process.env.MODEL_PATH || join(REPO_ROOT, 'out', 'model.json');
+  let p =
+    i !== -1 && argv[i + 1]
+      ? argv[i + 1]
+      : process.env.MODEL_PATH || join(REPO_ROOT, 'out', 'model.json');
   return isAbsolute(p) ? p : resolve(process.cwd(), p);
 }
 
@@ -133,7 +136,12 @@ const server = createServer((req, res) => {
   // The single protected data endpoint — the token gate.
   if (pathname === '/model.json') {
     if (url.searchParams.get('token') !== ACCESS_TOKEN) {
-      send(res, 403, 'application/json', JSON.stringify({ error: 'Forbidden: missing or invalid token' }));
+      send(
+        res,
+        403,
+        'application/json',
+        JSON.stringify({ error: 'Forbidden: missing or invalid token' }),
+      );
       return;
     }
     const raw = loadModel();

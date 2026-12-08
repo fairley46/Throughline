@@ -127,7 +127,9 @@ export function mapView(model) {
   const stages = model.stages.slice().sort((a, b) => a.order - b.order);
   const idx = new Map(stages.map((s, i) => [s.id, i]));
   const sdById = new Map(model.diagnostics.stages.map((s) => [s.stage, s]));
-  const svcPerStage = new Map((model.diagnostics.services?.perStage ?? []).map((s) => [s.stage, s]));
+  const svcPerStage = new Map(
+    (model.diagnostics.services?.perStage ?? []).map((s) => [s.stage, s]),
+  );
   const transitions = deriveTransitions(model);
   const clusters = deriveClusters(model);
 
@@ -143,7 +145,11 @@ export function mapView(model) {
   }
 
   // ---- geometry -------------------------------------------------------------
-  const NW = 192, NH = 126, GAPX = 132, PADX = 96, PADY = 132;
+  const NW = 192,
+    NH = 126,
+    GAPX = 132,
+    PADX = 96,
+    PADY = 132;
   const W = PADX * 2 + stages.length * NW + Math.max(0, stages.length - 1) * GAPX;
   const H = PADY + NH + 188;
   const nodeY = PADY;
@@ -178,7 +184,8 @@ export function mapView(model) {
   for (const c of clusters) {
     const is = c.ids.map((id) => idx.get(id)).filter((i) => i != null);
     if (!is.length) continue;
-    const lo = Math.min(...is), hi = Math.max(...is);
+    const lo = Math.min(...is),
+      hi = Math.max(...is);
     const fx = nodeX(lo) - 34;
     const fw = nodeX(hi) + NW + 34 - fx;
     const fy = nodeY - 56;
@@ -196,23 +203,29 @@ export function mapView(model) {
   const labelSpecs = [];
   for (const [k, count] of transitions) {
     const [from, to] = k.split('|');
-    const i = idx.get(from), j = idx.get(to);
+    const i = idx.get(from),
+      j = idx.get(to);
     if (i == null || j == null) continue;
     const bn = bnEdge.get(k);
     const back = j < i;
     const sw = strokeFor(count);
     let path, lx, ly;
     if (back) {
-      const sx = cx(i), ex = cx(j);
+      const sx = cx(i),
+        ex = cx(j);
       const dip = nodeY + NH + 96;
       path = `M ${sx} ${nodeY + NH} C ${sx} ${dip}, ${ex} ${dip}, ${ex} ${nodeY + NH}`;
-      lx = (sx + ex) / 2; ly = dip - 6;
+      lx = (sx + ex) / 2;
+      ly = dip - 6;
     } else {
-      const x1 = nodeX(i) + NW, y1 = nodeY + NH / 2;
-      const x2 = nodeX(j), y2 = nodeY + NH / 2;
+      const x1 = nodeX(i) + NW,
+        y1 = nodeY + NH / 2;
+      const x2 = nodeX(j),
+        y2 = nodeY + NH / 2;
       const mx = (x1 + x2) / 2;
       path = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
-      lx = mx; ly = y1 - 14;
+      lx = mx;
+      ly = y1 - 14;
     }
     const tip = bn
       ? `${stageLabel(model, from)} → ${stageLabel(model, to)} · ${count} journeys · BOTTLENECK ${daysInt(bn.medianIntervalMs)} unowned (${bn.occurrences}×)`
@@ -221,11 +234,20 @@ export function mapView(model) {
       edges += `<path class="edge edge-seam" data-from="${esc(from)}" data-to="${esc(to)}" d="${path}" fill="none"
         stroke="var(--red)" stroke-width="${Math.max(2.4, sw * 0.7).toFixed(1)}" stroke-dasharray="7 6"
         stroke-linecap="round" filter="url(#emberGlow)"><title>${esc(tip)}</title></path>`;
-      labelSpecs.push({ lx, ly, half: 52, kind: 'seam', text: `${daysInt(bn.medianIntervalMs)} unowned`, from, to });
+      labelSpecs.push({
+        lx,
+        ly,
+        half: 52,
+        kind: 'seam',
+        text: `${daysInt(bn.medianIntervalMs)} unowned`,
+        from,
+        to,
+      });
     } else {
       edges += `<path class="edge edge-flow" data-from="${esc(from)}" data-to="${esc(to)}" d="${path}" fill="none"
         stroke="var(--blue)" stroke-width="${sw.toFixed(1)}" stroke-opacity="0.5" stroke-linecap="round"><title>${esc(tip)}</title></path>`;
-      if (count > 1) labelSpecs.push({ lx, ly, half: 14, kind: 'flow', text: String(count), from, to });
+      if (count > 1)
+        labelSpecs.push({ lx, ly, half: 14, kind: 'flow', text: String(count), from, to });
     }
   }
   // Place edge labels with vertical staggering so overlapping seams/counts never collide.
@@ -233,9 +255,14 @@ export function mapView(model) {
   const placedLabels = [];
   let edgeLabels = '';
   for (const s of labelSpecs) {
-    let row = 0, y = s.ly;
-    while (row < 7 && placedLabels.some((p) => Math.abs(p.x - s.lx) < p.half + s.half + 8 && Math.abs(p.y - y) < 22)) {
-      row++; y = s.ly - row * 24;
+    let row = 0,
+      y = s.ly;
+    while (
+      row < 7 &&
+      placedLabels.some((p) => Math.abs(p.x - s.lx) < p.half + s.half + 8 && Math.abs(p.y - y) < 22)
+    ) {
+      row++;
+      y = s.ly - row * 24;
     }
     placedLabels.push({ x: s.lx, y, half: s.half });
     if (s.kind === 'seam') {
@@ -258,18 +285,22 @@ export function mapView(model) {
   stages.forEach((s, i) => {
     const sd = sdById.get(s.id) || { eventCount: 0, journeyCount: 0, medianCycleMs: null };
     const ss = svcPerStage.get(s.id);
-    const x = nodeX(i), y = nodeY;
+    const x = nodeX(i),
+      y = nodeY;
     const status = statusOf(s.id);
     const col = STATUS[status];
-    const sources = [...new Set(model.events.filter((e) => e.stage === s.id).map((e) => e.source ?? '—'))];
+    const sources = [
+      ...new Set(model.events.filter((e) => e.stage === s.id).map((e) => e.source ?? '—')),
+    ];
     const cluster = (clusters.find((c) => c.ids.includes(s.id)) || { name: '' }).name;
     const metric =
       ss && ss.trueCost
         ? money(ss.trueCost)
         : sd.medianCycleMs != null
-        ? days(sd.medianCycleMs)
-        : sd.eventCount + ' events';
-    const metricLabel = ss && ss.trueCost ? 'true cost' : sd.medianCycleMs != null ? 'cycle → next' : 'volume';
+          ? days(sd.medianCycleMs)
+          : sd.eventCount + ' events';
+    const metricLabel =
+      ss && ss.trueCost ? 'true cost' : sd.medianCycleMs != null ? 'cycle → next' : 'volume';
     const reworkBadge = bnSelf.has(s.id)
       ? (() => {
           const sb = bnSelf.get(s.id);
@@ -589,7 +620,9 @@ export function stageInfo(model, stageId) {
     .join('');
 
   const seams = d.bottlenecks
-    .filter((b) => (b.stage_from === stageId || b.stage_to === stageId) && b.stage_from !== b.stage_to)
+    .filter(
+      (b) => (b.stage_from === stageId || b.stage_to === stageId) && b.stage_from !== b.stage_to,
+    )
     .sort((a, b) => b.medianIntervalMs - a.medianIntervalMs)
     .slice(0, 4)
     .map(
@@ -661,8 +694,8 @@ export function journeyDrill(model, entityId) {
   return `<div class="drill-head"><b>${esc(j.entity_id)}</b>
       <span class="pill ${cls}">${j.provenance}</span>
       <span class="note">confidence ${j.confidence.toFixed(2)} · ${j.event_ids.length} events · ${
-    j.links.length
-  } links</span></div>
+        j.links.length
+      } links</span></div>
     <div class="section">Event chain (stage + time order)</div>
     <table><thead><tr><th>Stage</th><th>Event</th><th>ID</th><th>Source</th><th>Timestamp</th><th class="right">Cost</th></tr></thead><tbody>${chain}</tbody></table>
     <div class="section">Links holding the chain</div>
@@ -687,16 +720,21 @@ export function serviceView(model) {
     s.seats != null && s.utilized_seats != null && s.seats > 0 ? s.utilized_seats / s.seats : null;
 
   // --- portfolio rollups -----------------------------------------------------
-  const totalSpend = d.totalMonthlyServiceSpend ?? svcs.reduce((a, b) => a + (b.monthly_cost || 0), 0);
+  const totalSpend =
+    d.totalMonthlyServiceSpend ?? svcs.reduce((a, b) => a + (b.monthly_cost || 0), 0);
   const gapSpend = d.spendInGapsMonthly ?? 0;
   const gapPct = totalSpend ? Math.round((gapSpend / totalSpend) * 100) : 0;
   const vendors = new Set(svcs.map((s) => s.vendor).filter(Boolean));
   const utils = svcs.map(utilOf).filter((x) => x != null);
-  const avgUtil = utils.length ? Math.round((utils.reduce((a, b) => a + b, 0) / utils.length) * 100) : null;
+  const avgUtil = utils.length
+    ? Math.round((utils.reduce((a, b) => a + b, 0) / utils.length) * 100)
+    : null;
 
   const orphans = svcs.filter((s) => s.stages_served.filter((st) => known.has(st)).length === 0);
   const orphanCost = orphans.reduce((a, b) => a + (b.monthly_cost || 0), 0);
-  const underused = svcs.filter((s) => !orphans.includes(s) && utilOf(s) != null && utilOf(s) < 0.6);
+  const underused = svcs.filter(
+    (s) => !orphans.includes(s) && utilOf(s) != null && utilOf(s) < 0.6,
+  );
   const underusedWaste = underused.reduce((a, b) => a + b.monthly_cost * (1 - utilOf(b)), 0);
   const sprawlCost = (d.appSprawl ?? []).reduce((a, b) => a + b.monthlyCost, 0);
 
@@ -730,7 +768,10 @@ export function serviceView(model) {
   const maxCat = Math.max(1, ...cats.map((c) => c[1].cost));
   const catRows = cats
     .map(
-      ([cat, c]) => `<tr><td>${esc(cat)}</td><td class="right">${c.n}</td><td class="right mono">${money(c.cost)}</td>
+      ([
+        cat,
+        c,
+      ]) => `<tr><td>${esc(cat)}</td><td class="right">${c.n}</td><td class="right mono">${money(c.cost)}</td>
       <td style="width:42%"><div class="svc-bar"><span class="bar-tool" style="width:${(c.cost / maxCat) * 100}%"></span></div></td></tr>`,
     )
     .join('');
@@ -743,7 +784,7 @@ export function serviceView(model) {
       <td>${esc(s.name)}</td><td>${esc(s.category)}</td><td>${esc(s.vendor)}</td>
       <td class="note">${esc(s.cost_model)}</td>
       <td class="right mono">${money(s.monthly_cost)}</td>
-      <td class="right ${pct != null && pct < 60 ? 'bad' : ''}">${pct != null ? (s.utilized_seats + '/' + s.seats + ' · ' + pct + '%') : '—'}</td></tr>`;
+      <td class="right ${pct != null && pct < 60 ? 'bad' : ''}">${pct != null ? s.utilized_seats + '/' + s.seats + ' · ' + pct + '%' : '—'}</td></tr>`;
   };
   const svcTable = (rows) =>
     `<table><thead><tr><th>App</th><th>Category</th><th>Vendor</th><th>Model</th><th class="right">$/mo</th><th class="right">Seats used</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -762,7 +803,10 @@ export function serviceView(model) {
     .join('');
 
   const lockRows = (d.vendorConcentrationStages ?? [])
-    .map((v) => `<tr><td>${esc(stageLabel(model, v.stage))}</td><td>${esc(v.vendor)}</td><td class="right mono">${money(v.cost)}</td></tr>`)
+    .map(
+      (v) =>
+        `<tr><td>${esc(stageLabel(model, v.stage))}</td><td>${esc(v.vendor)}</td><td class="right mono">${money(v.cost)}</td></tr>`,
+    )
     .join('');
   const sprawlRows = (d.appSprawl ?? [])
     .map(
@@ -802,8 +846,26 @@ export function serviceView(model) {
       <div class="card"><div class="k warn">Underused licenses</div><div class="v warn">${money(underusedWaste)}</div><div class="card-sub">${underused.length} below 60% seat use</div></div>
       <div class="card"><div class="k warn">App sprawl</div><div class="v warn">${money(sprawlCost)}</div><div class="card-sub">${(d.appSprawl ?? []).length} overlapping categories</div></div>
     </div>
-    ${orphans.length ? `<details><summary class="clickable">Zombie apps — paid, power no captured stage (${orphans.length})</summary>${svcTable(orphans.sort((a, b) => b.monthly_cost - a.monthly_cost).map(svcRow).join(''))}</details>` : ''}
-    ${underused.length ? `<details><summary class="clickable">Underused licenses — below 60% seat use (${underused.length})</summary>${svcTable(underused.sort((a, b) => utilOf(a) - utilOf(b)).map(svcRow).join(''))}</details>` : ''}
+    ${
+      orphans.length
+        ? `<details><summary class="clickable">Zombie apps — paid, power no captured stage (${orphans.length})</summary>${svcTable(
+            orphans
+              .sort((a, b) => b.monthly_cost - a.monthly_cost)
+              .map(svcRow)
+              .join(''),
+          )}</details>`
+        : ''
+    }
+    ${
+      underused.length
+        ? `<details><summary class="clickable">Underused licenses — below 60% seat use (${underused.length})</summary>${svcTable(
+            underused
+              .sort((a, b) => utilOf(a) - utilOf(b))
+              .map(svcRow)
+              .join(''),
+          )}</details>`
+        : ''
+    }
     ${sprawlRows ? `<details><summary class="clickable">App sprawl — overlapping tools in one category</summary><table><thead><tr><th>Category</th><th class="right">Tools</th><th>Overlapping stages</th><th class="right">$/mo</th></tr></thead><tbody>${sprawlRows}</tbody></table></details>` : ''}
 
     ${lockRows ? `<div class="section warn">Vendor lock-in — stages run entirely on one vendor</div><table><thead><tr><th>Stage</th><th>Sole vendor</th><th class="right">$/mo at risk</th></tr></thead><tbody>${lockRows}</tbody></table>` : ''}
@@ -819,31 +881,45 @@ export function serviceView(model) {
 // Plain-English definition of every gap type — what it IS and why it matters.
 const GAP_INFO = {
   interval_seam: {
-    name: 'Bottleneck seam', accent: 'var(--red)', unit: 'time',
+    name: 'Bottleneck seam',
+    accent: 'var(--red)',
+    unit: 'time',
     what: 'A handoff nobody owns — time passes between two stages with no record accounting for it. This is where work stalls.',
   },
   orphan_service: {
-    name: 'Zombie subscription', accent: 'var(--red)', unit: 'cost',
+    name: 'Zombie subscription',
+    accent: 'var(--red)',
+    unit: 'cost',
     what: 'An app you pay for that powers no captured stage — pure waste, or shadow IT nobody tracks.',
   },
   redundant_service: {
-    name: 'App sprawl', accent: 'var(--gold)', unit: 'cost',
+    name: 'App sprawl',
+    accent: 'var(--gold)',
+    unit: 'cost',
     what: 'Two or more tools in the same category doing overlapping work — a consolidation opportunity.',
   },
   underutilized_service: {
-    name: 'Underused licenses', accent: 'var(--gold)', unit: 'cost',
+    name: 'Underused licenses',
+    accent: 'var(--gold)',
+    unit: 'cost',
     what: 'Seats you pay for that sit largely unused — right-size the plan.',
   },
   orphan: {
-    name: 'Orphan record', accent: 'var(--gold)', unit: 'count',
+    name: 'Orphan record',
+    accent: 'var(--gold)',
+    unit: 'count',
     what: "Records that link to nothing — the journey can't be reconstructed through here.",
   },
   weak_link: {
-    name: 'Unproven link', accent: 'var(--gold)', unit: 'count',
+    name: 'Unproven link',
+    accent: 'var(--gold)',
+    unit: 'count',
     what: "Records we believe belong together but couldn't prove — held as a gap rather than asserted as fact.",
   },
   missing_expected_stage: {
-    name: 'Missing stage', accent: 'var(--muted)', unit: 'count',
+    name: 'Missing stage',
+    accent: 'var(--muted)',
+    unit: 'count',
     what: "A step the journey should have, but the data doesn't show it — a blind spot, not a fabrication.",
   },
 };
@@ -857,8 +933,18 @@ export function gapsView(model) {
   // group by type, keep a sensible display order
   const byType = new Map();
   for (const x of g) (byType.get(x.type) || byType.set(x.type, []).get(x.type)).push(x);
-  const ORDER = ['interval_seam', 'orphan_service', 'redundant_service', 'underutilized_service', 'orphan', 'weak_link', 'missing_expected_stage'];
-  const typesPresent = ORDER.filter((t) => byType.has(t)).concat([...byType.keys()].filter((t) => !ORDER.includes(t)));
+  const ORDER = [
+    'interval_seam',
+    'orphan_service',
+    'redundant_service',
+    'underutilized_service',
+    'orphan',
+    'weak_link',
+    'missing_expected_stage',
+  ];
+  const typesPresent = ORDER.filter((t) => byType.has(t)).concat(
+    [...byType.keys()].filter((t) => !ORDER.includes(t)),
+  );
 
   // overview cards — one per gap type, defining what it is + its impact
   const typeCards = typesPresent
@@ -866,9 +952,13 @@ export function gapsView(model) {
       const items = byType.get(t);
       const info = GAP_INFO[t] || { name: t, accent: 'var(--muted)', unit: 'count', what: '' };
       let metric;
-      if (info.unit === 'cost') metric = money(items.reduce((a, b) => a + (b.cost ?? 0), 0)) + '/mo';
+      if (info.unit === 'cost')
+        metric = money(items.reduce((a, b) => a + (b.cost ?? 0), 0)) + '/mo';
       else if (info.unit === 'time') {
-        const ivs = items.map((i) => i.interval_ms ?? 0).filter(Boolean).sort((a, b) => a - b);
+        const ivs = items
+          .map((i) => i.interval_ms ?? 0)
+          .filter(Boolean)
+          .sort((a, b) => a - b);
         metric = ivs.length ? days(ivs[Math.floor(ivs.length / 2)]) + ' median unowned' : '—';
       } else metric = items.length === 1 ? '1 instance' : items.length + ' instances';
       return `<div class="gap-type" style="--gap-accent:${info.accent}">
@@ -887,7 +977,8 @@ export function gapsView(model) {
     .slice(0, 300)
     .map((x) => {
       const info = GAP_INFO[x.type] || { name: x.type, accent: 'var(--muted)' };
-      const impact = x.cost != null ? money(x.cost) + '/mo' : x.interval_ms != null ? days(x.interval_ms) : '—';
+      const impact =
+        x.cost != null ? money(x.cost) + '/mo' : x.interval_ms != null ? days(x.interval_ms) : '—';
       return `<tr><td><span class="gap-dot" style="background:${info.accent}"></span>${esc(info.name)}</td>
         <td class="mono" style="color:${info.accent}">${impact}</td>
         <td>${esc(x.detail)}</td><td class="right">${(x.confidence ?? 0).toFixed(2)}</td></tr>`;
@@ -911,8 +1002,16 @@ export function gapsView(model) {
 // Shared visual helpers (palette for sources; pure, browser-safe).
 // =============================================================================
 const SOURCE_PALETTE = [
-  '#6aa0ff', '#5ee0a0', '#e3c27e', '#e06a6a', '#7cc4ff',
-  '#b794f6', '#4fd1c5', '#f6ad55', '#fc8181', '#9ae6b4',
+  '#6aa0ff',
+  '#5ee0a0',
+  '#e3c27e',
+  '#e06a6a',
+  '#7cc4ff',
+  '#b794f6',
+  '#4fd1c5',
+  '#f6ad55',
+  '#fc8181',
+  '#9ae6b4',
 ];
 function sourcePalette(model) {
   const sources = [...new Set(model.events.map((e) => e.source ?? '—'))].sort();
@@ -937,7 +1036,11 @@ export function flowView(model) {
     if (b.stage_from !== b.stage_to) bottleneck.set(key(b.stage_from, b.stage_to), b);
   }
 
-  const NW = 150, NH = 86, GAP = 96, PADX = 28, PADY = 96;
+  const NW = 150,
+    NH = 86,
+    GAP = 96,
+    PADX = 28,
+    PADY = 96;
   const W = PADX * 2 + stages.length * NW + Math.max(0, stages.length - 1) * GAP;
   const H = PADY + NH + 120;
   const nodeY = PADY;
@@ -949,10 +1052,13 @@ export function flowView(model) {
   let edges = '';
   for (const [k, count] of transitions) {
     const [from, to] = k.split('|');
-    const i = idx.get(from), j = idx.get(to);
+    const i = idx.get(from),
+      j = idx.get(to);
     if (i == null || j == null) continue;
-    const x1 = nodeX(i) + NW, y1 = nodeY + NH / 2;
-    const x2 = nodeX(j), y2 = nodeY + NH / 2;
+    const x1 = nodeX(i) + NW,
+      y1 = nodeY + NH / 2;
+    const x2 = nodeX(j),
+      y2 = nodeY + NH / 2;
     const bn = bottleneck.get(k);
     const back = j < i;
     const sw = strokeFor(count);
@@ -960,14 +1066,17 @@ export function flowView(model) {
     const op = bn ? 0.95 : 0.55;
     let path, lx, ly;
     if (back) {
-      const sx = nodeX(i) + NW / 2, ex = nodeX(j) + NW / 2;
+      const sx = nodeX(i) + NW / 2,
+        ex = nodeX(j) + NW / 2;
       const dip = nodeY + NH + 64;
       path = `M ${sx} ${nodeY + NH} C ${sx} ${dip}, ${ex} ${dip}, ${ex} ${nodeY + NH}`;
-      lx = (sx + ex) / 2; ly = dip + 4;
+      lx = (sx + ex) / 2;
+      ly = dip + 4;
     } else {
       const mx = (x1 + x2) / 2;
       path = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
-      lx = mx; ly = y1 - 10;
+      lx = mx;
+      ly = y1 - 10;
     }
     const tip = bn
       ? `${stageLabel(model, from)} → ${stageLabel(model, to)} · ${count} journeys · BOTTLENECK median ${days(bn.medianIntervalMs)} unowned (${bn.occurrences}×)`
@@ -989,7 +1098,8 @@ export function flowView(model) {
   let nodes = '';
   stages.forEach((s, i) => {
     const sd = sdById.get(s.id) || { eventCount: 0, journeyCount: 0 };
-    const x = nodeX(i), y = nodeY;
+    const x = nodeX(i),
+      y = nodeY;
     nodes += `<g class="flow-node" data-drill="stage" data-id="${esc(s.id)}" style="cursor:pointer">
       <title>${esc(s.label)} — ${sd.eventCount} events, ${sd.journeyCount} journeys (click to drill)</title>
       <rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="12" fill="var(--raised)" stroke="${s.color}" stroke-width="1.5"/>
@@ -1034,7 +1144,11 @@ export function connectionsView(model) {
   const shown = ordered.slice(0, SHOW);
   const hidden = ordered.length - shown.length;
 
-  const COLX = 168, PADX = 150, PADY = 56, ROWH = 64, R = 9;
+  const COLX = 168,
+    PADX = 150,
+    PADY = 56,
+    ROWH = 64,
+    R = 9;
   const W = PADX + stages.length * COLX + 40;
   const H = PADY + shown.length * ROWH + 30;
   const colX = (i) => PADX + i * COLX;
@@ -1051,7 +1165,11 @@ export function connectionsView(model) {
   shown.forEach((j, r) => {
     const baseY = rowY(r);
     const cls =
-      j.provenance === 'reconstructed' ? 'var(--green)' : j.provenance === 'inferred' ? 'var(--gold)' : 'var(--red)';
+      j.provenance === 'reconstructed'
+        ? 'var(--green)'
+        : j.provenance === 'inferred'
+          ? 'var(--gold)'
+          : 'var(--red)';
     rows += `<text x="12" y="${baseY + 4}" fill="${cls}" font-size="11" font-family="ui-monospace,Menlo,monospace">${esc(truncate(j.entity_id, 18))}</text>`;
 
     const stageCount = new Map();
@@ -1067,7 +1185,8 @@ export function connectionsView(model) {
     }
 
     for (const l of j.links) {
-      const a = pos.get(l.from_event), b = pos.get(l.to_event);
+      const a = pos.get(l.from_event),
+        b = pos.get(l.to_event);
       if (!a || !b) continue;
       const t1 = l.tier === 'tier1_deterministic';
       const op = (0.3 + 0.6 * Math.max(0, Math.min(1, l.confidence))).toFixed(2);
@@ -1147,7 +1266,9 @@ export function buildTour(model) {
 
   // 3. biggest spend gap
   const spendGaps = model.gaps
-    .filter((x) => ['orphan_service', 'underutilized_service', 'redundant_service'].includes(x.type))
+    .filter((x) =>
+      ['orphan_service', 'underutilized_service', 'redundant_service'].includes(x.type),
+    )
     .sort((a, b) => (b.cost ?? 0) - (a.cost ?? 0));
   if (spendGaps[0]) {
     const g = spendGaps[0];

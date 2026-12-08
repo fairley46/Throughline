@@ -54,13 +54,31 @@ describe('over-merge guard (the locked design corner)', () => {
   // tickets). The guard must keep them as TWO journeys.
   const events: NormalizedEvent[] = [
     // Order A — January
-    ev('crm:0', 'deal_created', '2025-01-05T09:00:00Z', { deal_id: '4471', email: 'john@acme.com' }),
-    ev('billing:0', 'invoice_issued', '2025-01-08T09:00:00Z', { deal: '4471', email: 'john@acme.com' }),
-    ev('support:0', 'ticket_opened', '2025-01-20T09:00:00Z', { deal: '4471', email: 'john@acme.com' }),
+    ev('crm:0', 'deal_created', '2025-01-05T09:00:00Z', {
+      deal_id: '4471',
+      email: 'john@acme.com',
+    }),
+    ev('billing:0', 'invoice_issued', '2025-01-08T09:00:00Z', {
+      deal: '4471',
+      email: 'john@acme.com',
+    }),
+    ev('support:0', 'ticket_opened', '2025-01-20T09:00:00Z', {
+      deal: '4471',
+      email: 'john@acme.com',
+    }),
     // Order B — June
-    ev('crm:1', 'deal_created', '2025-06-05T09:00:00Z', { deal_id: '5500', email: 'john@acme.com' }),
-    ev('billing:1', 'invoice_issued', '2025-06-08T09:00:00Z', { deal: '5500', email: 'john@acme.com' }),
-    ev('support:1', 'ticket_opened', '2025-06-25T09:00:00Z', { deal: '5500', email: 'john@acme.com' }),
+    ev('crm:1', 'deal_created', '2025-06-05T09:00:00Z', {
+      deal_id: '5500',
+      email: 'john@acme.com',
+    }),
+    ev('billing:1', 'invoice_issued', '2025-06-08T09:00:00Z', {
+      deal: '5500',
+      email: 'john@acme.com',
+    }),
+    ev('support:1', 'ticket_opened', '2025-06-25T09:00:00Z', {
+      deal: '5500',
+      email: 'john@acme.com',
+    }),
   ];
 
   // Candidate links. The deterministic detector found the deal_id FK between

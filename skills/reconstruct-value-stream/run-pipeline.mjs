@@ -34,13 +34,14 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
+import { parseFile, profile, listSourceFiles, sourceNameOf } from './profile-sources.mjs';
 import {
-  parseFile,
-  profile,
-  listSourceFiles,
-  sourceNameOf,
-} from './profile-sources.mjs';
-import { reconcile, computeDiagnostics, detectServiceGaps, validateModel, MODEL_VERSION } from '@throughline/core';
+  reconcile,
+  computeDiagnostics,
+  detectServiceGaps,
+  validateModel,
+  MODEL_VERSION,
+} from '@throughline/core';
 import { renderModel } from '../../packages/dashboard/render.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -76,7 +77,13 @@ const SERVICE_FILE_RE = /service|saas|subscription|spend|app[-_]?inventory|expen
 // Service-inventory columns. Classification is by CONTENT, not filename, so a
 // value-stream source that merely happens to contain "service" in its name
 // (e.g. an ITSM/ServiceNow export) is never silently swallowed as inventory.
-const SERVICE_COLS = ['service_id', 'monthly_cost', 'stages_served', 'cost_model', 'utilized_seats'];
+const SERVICE_COLS = [
+  'service_id',
+  'monthly_cost',
+  'stages_served',
+  'cost_model',
+  'utilized_seats',
+];
 
 function classifySource(name, records) {
   const cols = records.length ? Object.keys(records[0]).map((c) => c.toLowerCase()) : [];
@@ -144,9 +151,11 @@ function toServiceNode(rec, source, idx) {
 // ---------------------------------------------------------------------------
 // Event normalization (the deterministic column->primitive mapping)
 // ---------------------------------------------------------------------------
-const TS_HINT = /date|time|_at$|created|issued|opened|resolved|received|paid|started|verified|booked|scheduled|placed|won|live/i;
+const TS_HINT =
+  /date|time|_at$|created|issued|opened|resolved|received|paid|started|verified|booked|scheduled|placed|won|live/i;
 const COST_HINT = /cost|price|amount|total|fee|revenue|mrr|arr|charge|paid|balance/i;
-const ACTOR_HINT = /owner|rep|agent|tech|technician|assignee|user|actor|csm|engineer|provider|dentist|hygienist|by$/i;
+const ACTOR_HINT =
+  /owner|rep|agent|tech|technician|assignee|user|actor|csm|engineer|provider|dentist|hygienist|by$/i;
 
 function pickColumn(prof, hint, kinds) {
   // Prefer a profiled column of the right kind whose name matches the hint.
@@ -167,7 +176,7 @@ function normalizeSource(source, records, prof) {
     const event = String(rec.event ?? rec.Event ?? rec.event_type ?? inferEvent(source, rec));
     const ts = tsCol ? toIso(rec[tsCol]) : null;
     const cost = costCol ? num(rec[costCol]) : null;
-    const actor = actorCol ? (rec[actorCol] || null) : null;
+    const actor = actorCol ? rec[actorCol] || null : null;
     // attributes = the raw fields verbatim (carry the join keys).
     const attributes = {};
     for (const [k, v] of Object.entries(rec)) attributes[k] = v === '' ? null : v;

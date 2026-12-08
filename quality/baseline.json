@@ -9,63 +9,6 @@
       "reason": "inferEvent takes a rec parameter that is never read."
     }
   ],
-  "prettier": [
-    {
-      "file": "packages/core/src/__tests__/reconcile.test.ts",
-      "reason": "Object arguments are still on one line; Prettier wraps them at print width 100."
-    },
-    {
-      "file": "packages/core/src/model.ts",
-      "reason": "A union type is split across lines that Prettier fits on one line."
-    },
-    {
-      "file": "packages/core/src/reconcile.ts",
-      "reason": "The model.js type import is wrapped where Prettier keeps it on one line."
-    },
-    {
-      "file": "packages/core/src/services.ts",
-      "reason": "A nested ternary is indented differently from Prettier's print width 100 layout."
-    },
-    {
-      "file": "packages/dashboard/serve.mjs",
-      "reason": "resolveModelPath keeps a long conditional on one line past print width 100."
-    },
-    {
-      "file": "packages/dashboard/views.mjs",
-      "reason": "Long calls and const groups are still on one line past print width 100."
-    },
-    {
-      "file": "pnpm-workspace.yaml",
-      "reason": "The packages glob is double-quoted; Prettier uses single quotes."
-    },
-    {
-      "file": "skills/reconstruct-value-stream/profile-sources.mjs",
-      "reason": "A few conditions and nullish expressions are laid out differently from Prettier."
-    },
-    {
-      "file": "skills/reconstruct-value-stream/run-pipeline.mjs",
-      "reason": "The profile-sources import is wrapped where Prettier keeps it on one line."
-    },
-    {
-      "file": "verticals/dental-practice.json",
-      "reason": "Stage objects are compacted onto single lines longer than print width 100."
-    },
-    {
-      "file": "verticals/enterprise-b2b.json",
-      "reason": "Stage objects are compacted onto single lines longer than print width 100."
-    },
-    {
-      "file": "verticals/generic.json",
-      "reason": "Stage objects are compacted onto single lines longer than print width 100."
-    },
-    {
-      "file": "verticals/saas-implementation.json",
-      "reason": "Stage objects are compacted onto single lines longer than print width 100."
-    },
-    {
-      "file": "verticals/vehicle-service-bay.json",
-      "reason": "Stage objects are compacted onto single lines longer than print width 100."
-    }
-  ],
+  "prettier": [],
   "typescriptUnused": []
 }

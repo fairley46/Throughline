@@ -66,7 +66,7 @@ export function parseFile(path) {
   const raw = readFileSync(path, 'utf-8');
   if (ext === '.json') {
     const data = JSON.parse(raw);
-    return Array.isArray(data) ? data : data.records ?? [];
+    return Array.isArray(data) ? data : (data.records ?? []);
   }
   if (ext === '.csv' || ext === '.tsv') return parseCsv(raw);
   // text: one record per non-empty line under a single "line" column.
@@ -90,10 +90,15 @@ function classifyColumn(name, values) {
   const sample = nonEmpty.slice(0, 5).map((v) => String(v));
 
   if (/email|phone|_id$|^id$|number|deal|invoice|order|vin|ro\b|ref/.test(lname)) kind = 'id';
-  if (TS_RE.test(sample[0] ?? '') || /date|time|_at$|created|updated/.test(lname)) kind = 'timestamp';
-  if (/cost|price|amount|total|fee|revenue|mrr|arr|\$/.test(lname) || (sample[0] && MONEY_RE.test(sample[0])))
+  if (TS_RE.test(sample[0] ?? '') || /date|time|_at$|created|updated/.test(lname))
+    kind = 'timestamp';
+  if (
+    /cost|price|amount|total|fee|revenue|mrr|arr|\$/.test(lname) ||
+    (sample[0] && MONEY_RE.test(sample[0]))
+  )
     kind = 'cost';
-  if (/owner|rep|agent|tech|technician|assignee|user|actor|by$|csm|engineer/.test(lname)) kind = 'actor';
+  if (/owner|rep|agent|tech|technician|assignee|user|actor|by$|csm|engineer/.test(lname))
+    kind = 'actor';
   if (kind === 'unknown' && distinctness > 0.9 && fill > 0.8) kind = 'id';
   if (kind === 'unknown' && sample.every((s) => MONEY_RE.test(s))) kind = 'number';
   if (kind === 'unknown') kind = 'text';
@@ -109,7 +114,12 @@ function classifyColumn(name, values) {
 
 export function profile(source, records) {
   const colNames = Array.from(new Set(records.flatMap((r) => Object.keys(r))));
-  const columns = colNames.map((c) => classifyColumn(c, records.map((r) => r[c])));
+  const columns = colNames.map((c) =>
+    classifyColumn(
+      c,
+      records.map((r) => r[c]),
+    ),
+  );
   return {
     source,
     rowCount: records.length,
