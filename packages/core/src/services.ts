@@ -76,9 +76,10 @@ export function detectServiceGaps(
     ) {
       const ratio = s.utilized_seats / s.seats;
       // Cost attributable to the gap = the wasted fraction of seat cost.
-      const wasted = s.cost_model === 'subscription_per_seat'
-        ? s.monthly_cost * (1 - ratio)
-        : s.monthly_cost * (1 - ratio);
+      const wasted =
+        s.cost_model === 'subscription_per_seat'
+          ? s.monthly_cost * (1 - ratio)
+          : s.monthly_cost * (1 - ratio);
       gaps.push({
         gap_id: id(),
         type: 'underutilized_service',

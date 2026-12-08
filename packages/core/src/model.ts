@@ -65,11 +65,7 @@ export interface ServiceNode {
   category: string;
   /** subscription_per_seat | subscription_flat | usage | transaction_fee | one_time. */
   cost_model:
-    | 'subscription_per_seat'
-    | 'subscription_flat'
-    | 'usage'
-    | 'transaction_fee'
-    | 'one_time';
+    'subscription_per_seat' | 'subscription_flat' | 'usage' | 'transaction_fee' | 'one_time';
   /** Normalized to monthly. */
   monthly_cost: number;
   /** Licensed seats (nullable). */

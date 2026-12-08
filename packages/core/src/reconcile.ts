@@ -26,14 +26,7 @@
 import type { NormalizedEvent } from './event-model.js';
 import type { VerticalConfig, CardinalityRule } from './verticals.js';
 import { buildStageOrder, buildEventStageMap } from './verticals.js';
-import type {
-  Journey,
-  Gap,
-  Ledger,
-  EventLink,
-  SignalContribution,
-  LinkTier,
-} from './model.js';
+import type { Journey, Gap, Ledger, EventLink, SignalContribution, LinkTier } from './model.js';
 
 /** Tuning constants — centralized for the threshold-defaults open item. */
 export const THRESHOLDS = {
@@ -264,9 +257,14 @@ export function reconcile(input: ReconcileInput): ReconcileOutput {
     const bestLinkToChain = (
       ch: Chain,
       e: NormalizedEvent,
-    ): { anchor: NormalizedEvent; p: { c: CandidateLink; score: number; tier: LinkTier } } | null => {
-      let best: { anchor: NormalizedEvent; p: { c: CandidateLink; score: number; tier: LinkTier } } | null =
-        null;
+    ): {
+      anchor: NormalizedEvent;
+      p: { c: CandidateLink; score: number; tier: LinkTier };
+    } | null => {
+      let best: {
+        anchor: NormalizedEvent;
+        p: { c: CandidateLink; score: number; tier: LinkTier };
+      } | null = null;
       for (let i = ch.ids.length - 1; i >= 0; i--) {
         const anchor = byId.get(ch.ids[i])!;
         if (rankOf(anchor, stageOrder) > rankOf(e, stageOrder)) continue;
@@ -295,8 +293,10 @@ export function reconcile(input: ReconcileInput): ReconcileOutput {
       // — the over-merge fix for fan-out (max:"many") stages where the
       // cardinality guard alone does not split.
       let bestChain: Chain | null = null;
-      let bestLink: { anchor: NormalizedEvent; p: { c: CandidateLink; score: number; tier: LinkTier } } | null =
-        null;
+      let bestLink: {
+        anchor: NormalizedEvent;
+        p: { c: CandidateLink; score: number; tier: LinkTier };
+      } | null = null;
       for (const ch of chains) {
         const link = bestLinkToChain(ch, e);
         if (!link) continue;
@@ -312,7 +312,10 @@ export function reconcile(input: ReconcileInput): ReconcileOutput {
       }
       if (bestChain && bestLink) {
         bestChain.ids.push(e.event_id);
-        bestChain.stageCount.set(e.stage ?? '?', (bestChain.stageCount.get(e.stage ?? '?') ?? 0) + 1);
+        bestChain.stageCount.set(
+          e.stage ?? '?',
+          (bestChain.stageCount.get(e.stage ?? '?') ?? 0) + 1,
+        );
         bestChain.lastByStage.set(e.stage ?? '?', e);
         bestChain.links.push({
           from_event: bestLink.anchor.event_id,
@@ -341,7 +344,8 @@ export function reconcile(input: ReconcileInput): ReconcileOutput {
         });
       for (const e of ordered) e.entity_id = entity_id;
 
-      const allTier1 = ch.links.length > 0 && ch.links.every((l) => l.tier === 'tier1_deterministic');
+      const allTier1 =
+        ch.links.length > 0 && ch.links.every((l) => l.tier === 'tier1_deterministic');
       const hasAnyLink = ch.links.length > 0;
       // Single-event chains are "could_not_connect" (a lone record) unless the
       // vertical doesn't expect counterparts; classify conservatively.
@@ -441,9 +445,7 @@ export function reconcile(input: ReconcileInput): ReconcileOutput {
     for (const rule of vertical.cardinality) {
       if (!rule.expected) continue;
       if (stagesPresent.has(rule.from) && !stagesPresent.has(rule.to)) {
-        const anchor = j.event_ids
-          .map((id) => byId.get(id)!)
-          .find((e) => e.stage === rule.from)!;
+        const anchor = j.event_ids.map((id) => byId.get(id)!).find((e) => e.stage === rule.from)!;
         gaps.push({
           gap_id: `gap-${String(++gapCounter).padStart(4, '0')}`,
           type: 'missing_expected_stage',
