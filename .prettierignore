@@ -1,0 +1,11 @@
+node_modules
+dist
+out
+intermediate
+pnpm-lock.yaml
+
+# Prose and design-system markup stay out of the code format check.
+# Prettier --check covers TypeScript, JavaScript, JSON, and YAML.
+**/*.md
+**/*.html
+**/*.png

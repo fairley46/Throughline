@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "skills/reconstruct-value-stream/*.mjs",
+        "packages/dashboard/*.mjs",
+        "scripts/*.mjs"
+      ],
+      "project": ["skills/**/*.mjs", "packages/dashboard/**/*.mjs", "scripts/**/*.mjs"]
+    },
+    "packages/core": {
+      "entry": ["src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  }
+}
